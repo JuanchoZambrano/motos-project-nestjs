@@ -9,10 +9,14 @@ import { Role } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateMaintenanceDto } from './dto/create-maintenance.dto.js';
 import { UpdateMaintenanceDto } from './dto/update-maintenance.dto.js';
+import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class MaintenanceService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly configService: ConfigService,
+  ) {}
 
   create(dto: CreateMaintenanceDto, user: JwtPayload) {
     return this.prisma.maintenanceOrder.create({
@@ -43,6 +47,7 @@ export class MaintenanceService {
   }
 
   async findOne(id: number, user: JwtPayload) {
+    const currency = this.configService.getOrThrow<string>('CURRENCY')
     const order = await this.prisma.maintenanceOrder.findUnique({
       where: { id },
       include: {
@@ -54,7 +59,7 @@ export class MaintenanceService {
     if (user.role === Role.CUSTOMER && order.customerId !== user.sub) {
       throw new ForbiddenException('No puedes ver órdenes de otros clientes');
     }
-    return { ...order, currency: process.env.CURRENCY };
+    return { ...order, currency };
   }
 
   async update(id: number, dto: UpdateMaintenanceDto, user: JwtPayload) {
